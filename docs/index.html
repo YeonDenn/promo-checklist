@@ -241,6 +241,13 @@ nav.tabs button.on { color: var(--ink); font-weight: 700; }
   // ---------- 날짜 ----------
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function ymd(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  // 주간 할 일의 기간: from/to(YYYY-MM-DD)와 쉬는 구간 skip([[from, to], ...])
+  function inRange(t, d) {
+    var s = ymd(d);
+    if (t.from && s < t.from) return false;
+    if (t.to && s > t.to) return false;
+    return !(t.skip || []).some(function (r) { return s >= r[0] && s <= r[1]; });
+  }
   function parse(s) { var a = s.split('-'); return new Date(+a[0], +a[1] - 1, +a[2]); }
   function addDays(d, n) { var x = new Date(d); x.setDate(x.getDate() + n); return x; }
   function now() {
@@ -372,7 +379,7 @@ nav.tabs button.on { color: var(--ink); font-weight: 700; }
   function todayItems(d) {
     var list = [];
     D.daily.forEach(function (t) { list.push({ t: t, key: kDaily(d, t.id), group: 'daily' }); });
-    D.weekly.forEach(function (t) { if (t.dow === d.getDay()) list.push({ t: t, key: kWeek(d, t.id), group: 'weekly' }); });
+    D.weekly.forEach(function (t) { if (t.dow === d.getDay() && inRange(t, d)) list.push({ t: t, key: kWeek(d, t.id), group: 'weekly' }); });
     S.custom.forEach(function (c) { if (c.date === ymd(d)) list.push({ t: { title: c.text, region: c.region }, key: 'c:' + c.id, group: 'custom' }); });
     D.calendar.forEach(function (c) { if (c.check && calMatch(c, d)) list.push({ t: { title: c.title, detail: c.todo, region: c.region }, key: kDaily(d, c.id), group: 'custom' }); });
     return list;
@@ -410,7 +417,7 @@ nav.tabs button.on { color: var(--ink); font-weight: 700; }
     var mon = mondayOf(d), late = [];
     D.weekly.forEach(function (t) {
       var due = addDays(mon, (t.dow + 6) % 7);
-      if (due < d && !isOn(kWeek(d, t.id)) && vis(t) && !postBadge(t, d)) late.push(taskHtml(t, kWeek(d, t.id), d, { badge: '<span class="badge">' + DOW[t.dow] + '요일</span>' }));
+      if (due < d && inRange(t, due) && !isOn(kWeek(d, t.id)) && vis(t) && !postBadge(t, d)) late.push(taskHtml(t, kWeek(d, t.id), d, { badge: '<span class="badge">' + DOW[t.dow] + '요일</span>' }));
     });
     S.custom.forEach(function (c) {
       if (c.date < ymd(d) && !isOn('c:' + c.id) && inFilter(c.region || 'all')) late.push(taskHtml({ title: c.text, region: c.region }, 'c:' + c.id, d, { badge: '<span class="badge">' + h(c.date.slice(5)) + '</span>' }));
@@ -440,7 +447,7 @@ nav.tabs button.on { color: var(--ink); font-weight: 700; }
     var out = '', mon = mondayOf(d);
     [1, 2, 3, 4, 5, 6, 0].forEach(function (dow) {
       var day = addDays(mon, (dow + 6) % 7);
-      var rows = D.weekly.filter(function (t) { return t.dow === dow && vis(t); }).map(function (t) { return taskHtml(t, kWeek(d, t.id), d); });
+      var rows = D.weekly.filter(function (t) { return t.dow === dow && vis(t) && inRange(t, day); }).map(function (t) { return taskHtml(t, kWeek(d, t.id), d); });
       out += section(DOW[dow] + '요일 ' + (day.getMonth() + 1) + '/' + day.getDate() + (ymd(day) === ymd(d) ? ' (오늘)' : ''), '', rows);
     });
     out += section('격주', biweekKey(d), D.periodic.filter(function (t) { return t.period === 'biweek' && vis(t); }).map(function (t) { return taskHtml(t, kPeriod(d, t), d); }));
