@@ -1,5 +1,5 @@
 // 인터넷이 되면 항상 새 내용을 받고, 안 되면 마지막으로 받은 내용을 보여 준다.
-var CACHE = 'promo-checklist-v6';
+var CACHE = 'promo-checklist-v8';
 var FILES = ['./', 'index.html', 'data.js', 'manifest.json', 'icon.png', 'logo.png'];
 self.addEventListener('install', function (e) {
   // cache: 'reload' 로 받아야 브라우저가 들고 있던 예전 사본이 저장되지 않는다.
